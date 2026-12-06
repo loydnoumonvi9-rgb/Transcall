@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TransCall — Appel Traduit en Direct</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-hover: #16a34a;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .container { width: 100%; max-width: 640px; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { font-size: 1.2rem; font-weight: 700; }
+    .lang-switch { display: flex; gap: 6px; }
+    .lang-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .lang-btn.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    h2 { margin: 0 0 12px 0; font-size: 1.05rem; }
+    label { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 6px; }
+    select, textarea {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
+    button.primary {
+      width: 100%;
+      background: var(--accent);
+      color: #052e16;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .invite-box {
+      background: #0f172a;
+      border: 1px dashed var(--accent);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .numbers-bar {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid var(--warn);
+      color: #fde68a;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 0.92rem;
+    }
+    .transcript {
+      min-height: 110px;
+      max-height: 220px;
+      overflow-y: auto;
+      background: #0f172a;
+      border-radius: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+      font-size: 0.92rem;
+    }
+    .msg { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #1e293b; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    .hidden { display: none; }
+    .small { font-size: 0.82rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="brand">🌐 TransCall</div>
+      <div class="lang-switch">
+        <button class="lang-btn active" data-ui="fr">FR</button>
+        <button class="lang-btn" data-ui="en">EN</button>
+        <button class="lang-btn" data-ui="zh">中文</button>
+        <button class="lang-btn" data-ui="de">DE</button>
+      </div>
+    </div>
+
+    <!-- ÉCRAN 1 : CRÉATION D'APPEL -->
+    <div id="setupView" class="card">
+      <h2 id="t_setupTitle">Créer un appel traduit par lien</h2>
+
+      <div class="row">
+        <div>
+          <label id="t_myLangLabel" for="sourceLang">Ma langue</label>
+          <select id="sourceLang">
+            <option value="fr">Français (FR)</option>
+            <option value="en">English (EN)</option>
+            <option value="zh">中文 (ZH)</option>
+            <option value="de">Deutsch (DE)</option>
+          </select>
+        </div>
+        <div>
+          <label id="t_theirLangLabel" for="targetLang">Langue de l'interlocuteur</label>
+          <select id="targetLang">
+            <option value="zh" selected>中文 (ZH)</option>
+            <option value="fr">Français (FR)</option>
+            <option value="en">English (EN)</option>
+            <option value="de">Deutsch (DE)</option>
+          </select>
+        </div>
+      </div>
+
+      <label id="t_contextLabel" for="contextTag">Contexte de l'appel</label>
+      <select id="contextTag">
+        <option value="business" id="t_ctxBusiness">Commerce / Fournisseur / Négociation</option>
+        <option value="logistics" id="t_ctxLogistics">Commande / Livraison / Tarifs</option>
+        <option value="general" id="t_ctxGeneral">Discussion générale</option>
+      </select>
+
+      <button class="primary" id="createRoomBtn">Créer le lien d'appel (Test 5 min)</button>
+
+      <div id="inviteSection" class="invite-box hidden">
+        <label id="t_whatsappMsgLabel">Message prêt à envoyer sur WhatsApp :</label>
+        <textarea id="whatsappMessage" rows="3" readonly></textarea>
+        <div class="controls">
+          <button class="secondary" id="copyBtn">Copier le message</button>
+          <button class="primary" id="enterRoomBtn" style="width:auto;flex:1;">Rejoindre la salle</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ÉCRAN 2 : SALLE D'APPEL -->
+    <div id="callView" class="card hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <span class="status-pill" id="callStatus">Prêt</span>
+        <span class="small" id="minutesInfo">Crédit : 5.0 min</span>
+      </div>
+
+      <div class="numbers-bar" id="numbersBox">
+        Chiffres / prix détectés : <strong>—</strong>
+      </div>
+
+      <div class="transcript" id="transcriptBox"></div>
+
+      <div class="controls">
+        <button class="primary" id="micBtn" style="width:auto;flex:1;">Activer le micro</button>
+        <button class="secondary" id="pauseTrBtn">Pause traduction</button>
+        <button class="danger" id="endCallBtn">Terminer</button>
+      </div>
+      <p class="small" id="t_micHint" style="margin-top:10px;">
+        Autorisez l'accès au microphone dans votre navigateur. Aucune installation requise pour votre interlocuteur.
+      </p>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, increment, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDDnUP7Ltv2P5RFWWEIdsjOn8B7pZZb1wM",
+      authDomain: "transcall-6aa49.firebaseapp.com",
+      projectId: "transcall-6aa49",
+      storageBucket: "transcall-6aa49.firebasestorage.app",
+      messagingSenderId: "696974300978",
+      appId: "1:696974300978:web:ac3da4d8125c9429f0a92b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const FREE_TEST_MINUTES = 5;
+
+    const I18N = {
+      fr: {
+        setupTitle: "Créer un appel traduit par lien",
+        myLangLabel: "Ma langue",
+        theirLangLabel: "Langue de l'interlocuteur",
+        contextLabel: "Contexte de l'appel",
+        ctxBusiness: "Commerce / Fournisseur / Négociation",
+        ctxLogistics: "Commande / Livraison / Tarifs",
+        ctxGeneral: "Discussion générale",
+        createBtn: "Créer le lien d'appel (Test 5 min)",
+        whatsappMsgLabel: "Message prêt à envoyer sur WhatsApp :",
+        copyBtn: "Copier le message",
+        copied: "Copié !",
+        enterRoomBtn: "Rejoindre la salle",
+        activateMic: "Activer le micro",
+        micActive: "Micro actif (parlez)",
+        pauseTr: "Pause traduction",
+        resumeTr: "Reprendre traduction",
+        endCall: "Terminer",
+        numbersPrefix: "Chiffres / prix détectés :",
+        micHint: "Autorisez l'accès au microphone dans votre navigateur. Aucune installation requise pour votre interlocuteur.",
+        inviteText: {
+          fr: (url) => `Bonjour, cliquez ici pour parler en appel traduit en direct : ${url}`,
+          en: (url) => `Hello, click here to join our live translated call: ${url}`,
+          zh: (url) => `你好，请点击这里加入我们的实时翻译通话：${url}`,
+          de: (url) => `Hallo, klicken Sie hier für unseren Live-übersetzten Anruf: ${url}`
+        }
+      },
+      en: {
+        setupTitle: "Create a translated call link",
+        myLangLabel: "My language",
+        theirLangLabel: "Participant's language",
+        contextLabel: "Call context",
+        ctxBusiness: "Business / Supplier / Negotiation",
+        ctxLogistics: "Order / Shipping / Pricing",
+        ctxGeneral: "General conversation",
+        createBtn: "Create call link (5 min test)",
+        whatsappMsgLabel: "Message ready to send on WhatsApp:",
+        copyBtn: "Copy message",
+        copied: "Copied!",
+        enterRoomBtn: "Join call room",
+        activateMic: "Enable microphone",
+        micActive: "Mic active (speak)",
+        pauseTr: "Pause translation",
+        resumeTr: "Resume translation",
+        endCall: "End call",
+        numbersPrefix: "Detected numbers / prices:",
+        micHint: "Allow microphone access in your browser. No app installation required for your guest.",
+        inviteText: {
+          fr: (url) => `Bonjour, cliquez ici pour parler en appel traduit en direct : ${url}`,
+          en: (url) => `Hello, click here to join our live translated call: ${url}`,
+          zh: (url) => `你好，请点击这里加入我们的实时翻译通话：${url}`,
+          de: (url) => `Hallo, klicken Sie hier für unseren Live-übersetzten Anruf: ${url}`
+        }
+      },
+      zh: {
+        setupTitle: "创建实时翻译通话链接",
+        myLangLabel: "我的语言",
+        theirLangLabel: "对方语言",
+        contextLabel: "通话场景",
+        ctxBusiness: "商务 / 供应商 / 谈判",
+        ctxLogistics: "订单 / 物流 / 报价",
+        ctxGeneral: "日常交流",
+        createBtn: "生成通话链接（5分钟测试）",
+        whatsappMsgLabel: "可直接发送到 WhatsApp 的消息：",
+        copyBtn: "复制消息",
+        copied: "已复制！",
+        enterRoomBtn: "进入通话房间",
+        activateMic: "开启麦克风",
+        micActive: "麦克风已开启（请说话）",
+        pauseTr: "暂停翻译",
+        resumeTr: "继续翻译",
+        endCall: "结束通话",
+        numbersPrefix: "识别到的数字 / 金额：",
+        micHint: "请在浏览器中允许使用麦克风。对方无需下载任何应用。",
+        inviteText: {
+          fr: (url) => `Bonjour, cliquez ici pour parler en appel traduit en direct : ${url}`,
+          en: (url) => `Hello, click here to join our live translated call: ${url}`,
+          zh: (url) => `你好，请点击这里加入我们的实时翻译通话：${url}`,
+          de: (url) => `Hallo, klicken Sie hier für unseren Live-übersetzten Anruf: ${url}`
+        }
+      },
+      de: {
+        setupTitle: "Übersetzten Anruf-Link erstellen",
+        myLangLabel: "Meine Sprache",
+        theirLangLabel: "Sprache des Gesprächspartners",
+        contextLabel: "Gesprächskontext",
+        ctxBusiness: "Geschäft / Lieferant / Verhandlung",
+        ctxLogistics: "Bestellung / Versand / Preise",
+        ctxGeneral: "Allgemeines Gespräch",
+        createBtn: "Anruf-Link erstellen (5 Min. Test)",
+        whatsappMsgLabel: "Nachricht für WhatsApp kopieren:",
+        copyBtn: "Nachricht kopieren",
+        copied: "Kopiert!",
+        enterRoomBtn: "Raum betreten",
+        activateMic: "Mikrofon aktivieren",
+        micActive: "Mikrofon aktiv (sprechen Sie)",
+        pauseTr: "Übersetzung pausieren",
+        resumeTr: "Übersetzung fortsetzen",
+        endCall: "Beenden",
+        numbersPrefix: "Erkannte Zahlen / Preise:",
+        micHint: "Erlauben Sie den Mikrofonzugriff im Browser. Keine Installation für den Gesprächspartner nötig.",
+        inviteText: {
+          fr: (url) => `Bonjour, cliquez ici pour parler en appel traduit en direct : ${url}`,
+          en: (url) => `Hello, click here to join our live translated call: ${url}`,
+          zh: (url) => `你好，请点击这里加入我们的实时翻译通话：${url}`,
+          de: (url) => `Hallo, klicken Sie hier für unseren Live-übersetzten Anruf: ${url}`
+        }
+      }
+    };
+
+    let currentUI = 'fr';
+    let currentRoom = null;
+    let currentUrl = '';
+    let micStream = null;
+    let translationPaused = false;
+    let detectedNumbers = [];
+    let callStartTime = null;
+    let remainingMinutes = FREE_TEST_MINUTES;
+    let countdownInterval = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function applyUI(lang) {
+      currentUI = lang;
+      document.documentElement.lang = lang;
+      document.querySelectorAll('.lang-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.ui === lang);
+      });
+      const t = I18N[lang];
+      $('t_setupTitle').textContent = t.setupTitle;
+      $('t_myLangLabel').textContent = t.myLangLabel;
+      $('t_theirLangLabel').textContent = t.theirLangLabel;
+      $('t_contextLabel').textContent = t.contextLabel;
+      $('t_ctxBusiness').textContent = t.ctxBusiness;
+      $('t_ctxLogistics').textContent = t.ctxLogistics;
+      $('t_ctxGeneral').textContent = t.ctxGeneral;
+      $('createRoomBtn').textContent = t.createBtn;
+      $('t_whatsappMsgLabel').textContent = t.whatsappMsgLabel;
+      $('copyBtn').textContent = t.copyBtn;
+      $('enterRoomBtn').textContent = t.enterRoomBtn;
+      $('micBtn').textContent = micStream ? t.micActive : t.activateMic;
+      $('pauseTrBtn').textContent = translationPaused ? t.resumeTr : t.pauseTr;
+      $('endCallBtn').textContent = t.endCall;
+      $('t_micHint').textContent = t.micHint;
+      updateNumbersDisplay();
+      if (currentUrl) {
+        const targetLang = $('targetLang').value;
+        $('whatsappMessage').value = t.inviteText[targetLang](currentUrl);
+      }
+    }
+
+    document.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => applyUI(btn.dataset.ui));
+    });
+
+    function extractAndShowNumbers(text) {
+      const matches = text.match(/[\d]+(?:[.,\s]\d+)*\s*(?:€|\$|¥|RMB|USD|EUR|kg|pcs|pièces|cartons)?/gi);
+      if (matches) {
+        matches.forEach((m) => {
+          const clean = m.trim();
+          if (clean && !detectedNumbers.includes(clean)) detectedNumbers.push(clean);
+        });
+      }
+      updateNumbersDisplay();
+    }
+
+    function updateNumbersDisplay() {
+      const prefix = I18N[currentUI].numbersPrefix;
+      const val = detectedNumbers.length ? detectedNumbers.join(' • ') : '—';
+      $('numbersBox').innerHTML = `${prefix} <strong>${val}</strong>`;
+    }
+
+    function addTranscript(speaker, text) {
+      const div = document.createElement('div');
+      div.className = 'msg';
+      div.innerHTML = `<strong>${speaker} :</strong> ${text}`;
+      $('transcriptBox').appendChild(div);
+      $('transcriptBox').scrollTop = $('transcriptBox').scrollHeight;
+      extractAndShowNumbers(text);
+    }
+
+    function randomCode() {
+      return Math.random().toString(36).substring(2, 10);
+    }
+
+    $('createRoomBtn').addEventListener('click', async () => {
+      const sourceLang = $('sourceLang').value;
+      const targetLang = $('targetLang').value;
+      const contextTag = $('contextTag').value;
+      const roomCode = randomCode();
+
+      await setDoc(doc(db, "call_rooms", roomCode), {
+        roomCode,
+        sourceLang,
+        targetLang,
+        contextTag,
+        minutesAllocated: FREE_TEST_MINUTES,
+        minutesUsed: 0,
+        createdAt: serverTimestamp()
+      });
+
+      currentRoom = roomCode;
+      const baseUrl = `${location.origin}${location.pathname}`;
+      currentUrl = `${baseUrl}?room=${roomCode}&lang=${targetLang}&from=${sourceLang}`;
+
+      $('whatsappMessage').value = I18N[currentUI].inviteText[targetLang](currentUrl);
+      $('inviteSection').classList.remove('hidden');
+    });
+
+    $('copyBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText($('whatsappMessage').value);
+      $('copyBtn').textContent = I18N[currentUI].copied;
+      setTimeout(() => { $('copyBtn').textContent = I18N[currentUI].copyBtn; }, 1500);
+    });
+
+    async function openRoom(roomCode) {
+      currentRoom = roomCode;
+      $('setupView').classList.add('hidden');
+      $('callView').classList.remove('hidden');
+
+      const snap = await getDoc(doc(db, "call_rooms", roomCode));
+      if (snap.exists()) {
+        const d = snap.data();
+        remainingMinutes = Math.max(0, Number(d.minutesAllocated || FREE_TEST_MINUTES) - Number(d.minutesUsed || 0));
+      } else {
+        remainingMinutes = FREE_TEST_MINUTES;
+      }
+
+      $('minutesInfo').textContent = `Crédit : ${remainingMinutes.toFixed(1)} min`;
+      $('callStatus').textContent = remainingMinutes > 0 ? 'Salle prête' : 'Crédit épuisé';
+
+      if (remainingMinutes <= 0) {
+        $('micBtn').disabled = true;
+        return;
+      }
+
+      callStartTime = Date.now();
+      countdownInterval = setInterval(() => {
+        const elapsedMin = (Date.now() - callStartTime) / 60000;
+        const left = Math.max(0, remainingMinutes - elapsedMin);
+        $('minutesInfo').textContent = `Crédit : ${left.toFixed(1)} min`;
+        if (left <= 0) {
+          endCall();
+        }
+      }, 1000);
+    }
+
+    $('enterRoomBtn').addEventListener('click', () => openRoom(currentRoom));
+
+    $('micBtn').addEventListener('click', async () => {
+      try {
+        if (!micStream) {
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          });
+          $('micBtn').textContent = I18N[currentUI].micActive;
+          $('callStatus').textContent = 'Micro actif';
+          addTranscript('Système', 'Microphone activé (limite test : 5 min).');
+        }
+      } catch (err) {
+        $('callStatus').textContent = 'Micro refusé / bloqué';
+        alert('Veuillez autoriser le microphone dans les réglages de votre navigateur.');
+      }
+    });
+
+    $('pauseTrBtn').addEventListener('click', () => {
+      translationPaused = !translationPaused;
+      $('pauseTrBtn').textContent = translationPaused
+        ? I18N[currentUI].resumeTr
+        : I18N[currentUI].pauseTr;
+      $('callStatus').textContent = translationPaused ? 'Traduction en pause' : 'Traduction active';
+    });
+
+    async function endCall() {
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+      if (micStream) {
+        micStream.getTracks().forEach((t) => t.stop());
+        micStream = null;
+      }
+      if (currentRoom && callStartTime) {
+        const usedMin = Number(Math.min(remainingMinutes, (Date.now() - callStartTime) / 60000).toFixed(2));
+        if (usedMin > 0) {
+          await updateDoc(doc(db, "call_rooms", currentRoom), {
+            minutesUsed: increment(usedMin)
+          });
+        }
+        callStartTime = null;
+      }
+      $('callView').classList.add('hidden');
+      $('setupView').classList.remove('hidden');
+    }
+
+    $('endCallBtn').addEventListener('click', endCall);
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('lang') && I18N[params.get('lang')]) {
+      applyUI(params.get('lang'));
+    } else {
+      applyUI('fr');
+    }
+    if (params.get('room')) {
+      openRoom(params.get('room'));
+    }
+  </script>
+</body>
+</html>
